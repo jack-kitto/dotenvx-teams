@@ -8,8 +8,41 @@
 
 [Read the whitepaper](https://dotenvx.com/dotenvx.pdf?v=README)
 
-&nbsp;
+### Teams without shared private keys
 
+This fork wraps dotenvx's existing project keys with [SOPS](https://github.com/getsops/sops). Each person keeps their age identity private, while `.sops.yaml` declares who can access each environment.
+
+```sh
+# Each teammate shares only the public key printed by age-keygen.
+age-keygen -o ~/.config/sops/age/keys.txt
+```
+
+```yaml
+# .sops.yaml
+creation_rules:
+  - path_regex: ^\.env\.production\.keys$
+    age: age1alice...,age1bob...
+  - path_regex: ^\.env\.development\.keys$
+    age: age1alice...,age1carol...
+```
+
+```sh
+# Creates .env.production.keys.sops without writing a plaintext key file.
+dotenvx team init -f .env.production
+
+# Change access in .sops.yaml, then apply it with SOPS.
+sops updatekeys -y --input-type dotenv .env.production.keys.sops
+
+# The matching key bundle is discovered automatically.
+dotenvx run -f .env.production -- yourcommand
+
+# Commit encrypted envs and keys even when .env* is ignored.
+printf '%s\n' '!.env.production' '!.env.*.keys.sops' >> .gitignore
+```
+
+An explicit `-r age1...` on `team init` can be used without `.sops.yaml`. Removing a recipient does not revoke secrets they already decrypted or can recover from Git history; rotate the underlying credentials when offboarding someone.
+
+&nbsp;
 
 ### Quickstart [![npm version](https://img.shields.io/npm/v/@dotenvx/dotenvx.svg)](https://www.npmjs.com/package/@dotenvx/dotenvx) [![downloads](https://img.shields.io/npm/dw/@dotenvx/dotenvx)](https://www.npmjs.com/package/@dotenvx/dotenvx)
 

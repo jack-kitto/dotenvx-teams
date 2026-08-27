@@ -28,6 +28,10 @@ function collectEnvKeys (value, previous) {
   return [previous, value]
 }
 
+function collect (value, previous) {
+  return (previous || []).concat([value])
+}
+
 // global log levels
 program
   .usage('run -- yourcommand')
@@ -181,6 +185,20 @@ function configureDecryptCommand (command) {
 }
 configureDecryptCommand(program.command('decrypt'))
 configureDecryptCommand(program.command('dec', { hidden: true })) // shorthand
+
+// dotenvx team
+const team = program.command('team').description('share encrypted envs using SOPS and age identities')
+
+team.command('init')
+  .description('encrypt the dotenv private key using SOPS')
+  .option('-r, --recipient <age>', 'age recipient (repeat, or configure .sops.yaml)', collect, [])
+  .option('-f, --env-file <path>', 'path(s) to your env file(s)', collectEnvs('envFile'), [])
+  .option('-fk, --env-keys-file <path>', 'path to your plaintext .env.keys file')
+  .option('--no-create', 'do not create .env file(s) when missing')
+  .action(function (...args) {
+    this.envs = envs
+    return require('./actions/team/init').apply(this, args)
+  })
 
 // dotenvx keypair
 program.command('keypair')
