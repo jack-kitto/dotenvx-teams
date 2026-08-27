@@ -2,6 +2,7 @@ const Session = require('./../../db/session')
 
 const armorProvider = require('./armor/index')
 const nativeProvider = require('./native/index')
+const sopsProvider = require('./sops/index')
 
 function syncArmorProvider (publicKeyHex) {
   const { createSyncFn } = require('@dotenvx/tooling')
@@ -67,6 +68,10 @@ async function providers (options = {}) {
 
   const providerFns = []
 
+  if (sopsProvider.available(options)) {
+    providerFns.push(sopsProvider(options))
+  }
+
   if (useNative(options)) {
     providerFns.push(nativeProvider)
   }
@@ -88,6 +93,10 @@ providers.sync = function providersSync (options = {}) {
   }
 
   const providerFns = []
+
+  if (sopsProvider.available(options)) {
+    providerFns.push(sopsProvider(options))
+  }
 
   if (useNative(options)) {
     providerFns.push(nativeProvider)
